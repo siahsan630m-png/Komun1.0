@@ -1,0 +1,40 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project zip
+        run: |
+          unzip -q "Komun-Android-Project.zip" -d project_src
+          # Mencari lokasi gradlew jika berada di dalam subfolder
+          GRADLE_DIR=$(find project_src -name "gradlew" -printf "%h\n" | head -n 1)
+          echo "GRADLE_DIR=$GRADLE_DIR" >> $GITHUB_ENV
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x "$GRADLE_DIR/gradlew"
+
+      - name: Build Debug APK
+        working-directory: ${{ env.GRADLE_DIR }}
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Komun-Debug-APK
+          path: ${{ env.GRADLE_DIR }}/**/build/outputs/apk/debug/*.apk
